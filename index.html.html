@@ -1,0 +1,1850 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>電子點名請假系統</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons for modern look -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght=300;400;500;700&display=swap');
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- 1. 登入與註冊首頁門戶 (未登入時呈現) -->
+    <div id="auth-portal" class="fixed inset-0 bg-slate-100 z-50 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl shadow-xl max-w-md w-full overflow-hidden border border-slate-100 transform transition-all duration-300">
+            <!-- 門戶標頭 -->
+            <div class="bg-indigo-600 text-white p-6 text-center">
+                <div class="inline-flex bg-white/10 p-3 rounded-2xl mb-3">
+                    <i class="fa-solid fa-user-shield text-3xl"></i>
+                </div>
+                <h2 class="font-bold text-xl tracking-wider">電子點名請假系統</h2>
+                <p class="text-xs text-indigo-100 mt-1">請登入 or 註冊以存取您的出勤與請假看板</p>
+            </div>
+
+            <!-- 登入/註冊 切換頁籤 -->
+            <div class="flex border-b border-slate-100 bg-slate-50 px-4">
+                <button onclick="switchAuthTab('member-login')" id="auth-tab-member-login" class="flex-1 py-3 text-sm font-bold border-b-2 border-indigo-600 text-indigo-600 transition focus:outline-none">
+                    人員登入
+                </button>
+                <button onclick="switchAuthTab('member-register')" id="auth-tab-member-register" class="flex-1 py-3 text-sm font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-600 transition focus:outline-none">
+                    人員註冊
+                </button>
+                <button onclick="switchAuthTab('admin-login')" id="auth-tab-admin-login" class="flex-1 py-3 text-sm font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-600 transition focus:outline-none">
+                    管理員登入
+                </button>
+            </div>
+
+            <!-- 表單內容區 -->
+            <div class="p-6 space-y-4">
+                
+                <!-- A. 人員登入表單 -->
+                <div id="form-member-login" class="space-y-4">
+                    <div>
+                        <label for="login-member-email" class="block text-xs font-bold text-slate-500 mb-1">您的電子信箱</label>
+                        <input type="email" id="login-member-email" placeholder="email@example.com" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                    </div>
+                    <div>
+                        <label for="login-member-pwd" class="block text-xs font-bold text-slate-500 mb-1">安全密碼</label>
+                        <input type="password" id="login-member-pwd" placeholder="請輸入您的密碼" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                    </div>
+                    <button onclick="submitMemberLogin()" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm transition duration-200 shadow-md shadow-indigo-100">
+                        登入出勤系統
+                    </button>
+                </div>
+
+                <!-- B. 人員註冊表單 -->
+                <div id="form-member-register" class="space-y-4 hidden">
+                    <p class="text-[11px] text-amber-600 bg-amber-50 p-2.5 rounded-lg border border-amber-100">
+                        <i class="fa-solid fa-circle-info mr-1"></i>請先在下方名單選擇您的姓名，並設定您的專屬信箱與登入密碼進行安全綁定。
+                    </p>
+                    <div>
+                        <label for="register-select-member" class="block text-xs font-bold text-slate-500 mb-1">您的姓名 (自名冊選擇)</label>
+                        <select id="register-select-member" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm bg-white cursor-pointer">
+                            <!-- 動態載入未綁定之人員姓名 -->
+                        </select>
+                        <p id="no-unclaimed-tips" class="text-[10px] text-rose-500 mt-1 hidden">目前所有姓名皆已被註冊。如需新增人員，請聯絡班級管理員。</p>
+                    </div>
+                    <div>
+                        <label for="register-member-email" class="block text-xs font-bold text-slate-500 mb-1">設定帳號 (電子信箱)</label>
+                        <input type="email" id="register-member-email" placeholder="您的常用 Email" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                    </div>
+                    <div>
+                        <label for="register-member-pwd" class="block text-xs font-bold text-slate-500 mb-1">安全密碼</label>
+                        <input type="password" id="register-member-pwd" placeholder="設定登入密碼" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                    </div>
+                    <div>
+                        <label for="register-member-pwd-confirm" class="block text-xs font-bold text-slate-500 mb-1">再次確認新密碼</label>
+                        <input type="password" id="register-member-pwd-confirm" placeholder="確認密碼" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                    </div>
+                    <button onclick="submitMemberRegister()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm transition duration-200 shadow-md shadow-emerald-100">
+                        註冊並安全綁定
+                    </button>
+                </div>
+
+                <!-- C. 管理員登入表單 -->
+                <div id="form-admin-login" class="space-y-4 hidden">
+                    <div>
+                        <label for="login-admin-email" class="block text-xs font-bold text-slate-500 mb-1">管理員信箱</label>
+                        <input type="email" id="login-admin-email" placeholder="class801@ttes.tyc.edu.tw" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                    </div>
+                    <div>
+                        <label for="login-admin-pwd" class="block text-xs font-bold text-slate-500 mb-1">安全管理密碼</label>
+                        <input type="password" id="login-admin-pwd" placeholder="請輸入密碼" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                    </div>
+                    <button onclick="submitAdminLogin()" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm transition duration-200 shadow-md shadow-indigo-100">
+                        管理員驗證解鎖
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+
+    <!-- 2. 主系統導覽列 (登入後呈現) -->
+    <nav class="bg-indigo-600 text-white shadow-md sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center space-x-3">
+                    <div class="bg-white text-indigo-600 p-2 rounded-lg shadow">
+                        <i class="fa-solid fa-user-check text-xl"></i>
+                    </div>
+                    <div>
+                        <span class="font-bold text-base md:text-xl tracking-wider block leading-none">電子點名請假系統</span>
+                        <span id="role-badge" class="inline-block mt-1 text-[10px] bg-indigo-800 text-indigo-200 px-2 py-0.5 rounded font-medium">
+                            <!-- 顯示登入狀態 -->
+                        </span>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <!-- 控制台與導出與登出 -->
+                    <button id="admin-console-btn" onclick="openMemberModal()" class="bg-indigo-500 hover:bg-indigo-400 text-white px-3 py-2 rounded-lg text-sm font-medium transition duration-200 flex items-center space-x-1 hidden">
+                        <i class="fa-solid fa-users-gear"></i>
+                        <span class="hidden md:inline">管理員控制台</span>
+                    </button>
+                    
+                    <button onclick="exportToCSV()" class="bg-emerald-500 hover:bg-emerald-400 text-white px-3 py-2 rounded-lg text-sm font-medium transition duration-200 flex items-center space-x-1">
+                        <i class="fa-solid fa-file-export"></i>
+                        <span class="hidden md:inline">匯出報表</span>
+                    </button>
+
+                    <button onclick="handleLogout()" class="bg-rose-500 hover:bg-rose-600 text-white px-3 py-2 rounded-lg text-sm font-medium transition duration-200 flex items-center space-x-1">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                        <span>登出</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 3. 主系統內容區 -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        
+        <!-- 上方工具與日期選擇欄 -->
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div class="flex items-center space-x-3">
+                <i class="fa-regular fa-calendar-days text-indigo-500 text-2xl"></i>
+                <div>
+                    <label for="rollcall-date" class="block text-xs text-slate-400 font-medium">點名與查詢日期</label>
+                    <input type="date" id="rollcall-date" onchange="changeDate(this.value)" class="font-bold text-lg text-slate-700 focus:outline-none border-b-2 border-indigo-500 pb-0.5 cursor-pointer">
+                </div>
+            </div>
+            
+            <!-- 管理員專用快速按鈕群組 (一般人員登入時會自動隱藏) -->
+            <div id="admin-quick-actions" class="flex flex-wrap items-center gap-2 hidden">
+                <button onclick="quickSetAllPresent()" class="flex-1 md:flex-initial bg-indigo-50 hover:bg-indigo-100 text-indigo-600 px-4 py-2.5 rounded-xl text-sm font-semibold transition duration-200 flex items-center justify-center space-x-1.5">
+                    <i class="fa-solid fa-check-double"></i>
+                    <span>全員出席</span>
+                </button>
+                <button onclick="resetCurrentDateRecords()" class="flex-1 md:flex-initial bg-rose-50 hover:bg-rose-100 text-rose-600 px-4 py-2.5 rounded-xl text-sm font-semibold transition duration-200 flex items-center justify-center space-x-1.5">
+                    <i class="fa-solid fa-rotate-left"></i>
+                    <span>重設今日</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 數據統計看版 -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex items-center space-x-4">
+                <div class="p-3 bg-blue-50 text-blue-500 rounded-xl">
+                    <i class="fa-solid fa-users text-xl"></i>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-400 font-medium">應到人數</p>
+                    <p class="text-xl font-bold text-slate-800" id="stat-total">0 人</p>
+                </div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex items-center space-x-4">
+                <div class="p-3 bg-emerald-50 text-emerald-500 rounded-xl">
+                    <i class="fa-solid fa-circle-check text-xl"></i>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-400 font-medium">已出席</p>
+                    <p class="text-xl font-bold text-emerald-600" id="stat-present">0 人</p>
+                </div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex items-center space-x-4">
+                <div class="p-3 bg-amber-50 text-amber-500 rounded-xl">
+                    <i class="fa-solid fa-user-clock text-xl"></i>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-400 font-medium">已請假</p>
+                    <p class="text-xl font-bold text-amber-600" id="stat-leave">0 人</p>
+                </div>
+            </div>
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex items-center space-x-4">
+                <div class="p-3 bg-slate-100 text-slate-400 rounded-xl">
+                    <i class="fa-solid fa-circle-question text-xl"></i>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-400 font-medium">未點名</p>
+                    <p class="text-xl font-bold text-slate-500" id="stat-unmarked">0 人</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 雙欄版面：左側點名登記，右側月曆出勤 (位置已對調) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- 左側：每日點名與請假登錄 (原本在右側，現已調到左側) -->
+            <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+                    <h2 class="font-bold text-base text-slate-800 flex items-center space-x-2">
+                        <i class="fa-solid fa-list-ul text-indigo-500"></i>
+                        <span id="list-title">每日登錄名單</span>
+                    </h2>
+                    <div class="text-xs text-slate-400" id="last-update-text">尚未開始點名</div>
+                </div>
+                
+                <!-- 點名名單列表 -->
+                <div class="divide-y divide-slate-100 max-h-[550px] overflow-y-auto" id="member-list-container">
+                    <!-- 動態點名項目 -->
+                </div>
+                
+                <!-- 空狀態提示 -->
+                <div id="empty-state" class="hidden p-12 text-center">
+                    <div class="text-slate-300 mb-3">
+                        <i class="fa-solid fa-users-slash text-5xl"></i>
+                    </div>
+                    <h3 class="text-slate-600 font-bold text-base mb-1">目前沒有人員名單</h3>
+                </div>
+            </div>
+
+            <!-- 右側：出勤整月月曆 (原本在左側，現已調到右側) -->
+            <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 pb-6 border-b border-slate-100">
+                    <div class="flex items-center space-x-3">
+                        <div class="bg-indigo-50 text-indigo-600 p-2.5 rounded-xl">
+                            <i class="fa-solid fa-user-clock text-xl"></i>
+                        </div>
+                        <div>
+                            <!-- 月曆查詢選單：管理員可選任何人，一般人登入會被鎖定並隱藏選單，直接呈現個人月曆 -->
+                            <label for="calendar-member-select" class="block text-xs text-slate-400 font-medium">出勤月曆查詢</label>
+                            <div id="calendar-select-wrapper">
+                                <select id="calendar-member-select" onchange="onCalendarMemberChange()" class="font-bold text-slate-700 text-lg bg-transparent focus:outline-none border-b-2 border-indigo-500 pb-0.5 cursor-pointer">
+                                    <!-- 動態載入人員選單 -->
+                                </select>
+                            </div>
+                            <!-- 一般人員只能看見自己名字 -->
+                            <div id="calendar-member-single" class="font-bold text-lg text-indigo-600 hidden">
+                                載入中...
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 年月份控制 -->
+                    <div class="flex items-center space-x-3 self-end sm:self-auto">
+                        <button onclick="navigateMonth(-1)" class="w-9 h-9 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-600 flex items-center justify-center transition border border-slate-100">
+                            <i class="fa-solid fa-chevron-left text-xs"></i>
+                        </button>
+                        <span id="calendar-month-title" class="font-bold text-base text-slate-700 min-w-[100px] text-center">2026年 05月</span>
+                        <button onclick="navigateMonth(1)" class="w-9 h-9 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-600 flex items-center justify-center transition border border-slate-100">
+                            <i class="fa-solid fa-chevron-right text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 顏色說明 -->
+                <div class="flex flex-wrap items-center gap-4 text-xs font-semibold text-slate-500 mb-6">
+                    <div class="flex items-center space-x-1.5">
+                        <span class="w-3 h-3 rounded bg-emerald-500 inline-block shadow-sm"></span>
+                        <span>出席</span>
+                    </div>
+                    <div class="flex items-center space-x-1.5">
+                        <span class="w-3 h-3 rounded bg-amber-400 inline-block shadow-sm"></span>
+                        <span>請假</span>
+                    </div>
+                    <div class="flex items-center space-x-1.5">
+                        <span class="w-3 h-3 rounded bg-slate-100 border border-dashed border-slate-300 inline-block shadow-sm"></span>
+                        <span>未登記</span>
+                    </div>
+                </div>
+
+                <!-- 月曆網格 -->
+                <div class="overflow-x-auto">
+                    <div class="min-w-[450px]">
+                        <!-- 星期 -->
+                        <div class="grid grid-cols-7 gap-1.5 text-center text-xs font-bold text-slate-400 mb-2">
+                            <div class="py-1.5 bg-rose-50/50 text-rose-500 rounded-lg">日</div>
+                            <div class="py-1.5">一</div>
+                            <div class="py-1.5">二</div>
+                            <div class="py-1.5">三</div>
+                            <div class="py-1.5">四</div>
+                            <div class="py-1.5">五</div>
+                            <div class="py-1.5 bg-indigo-50/50 text-indigo-500 rounded-lg">六</div>
+                        </div>
+                        <!-- 日期網格 -->
+                        <div id="calendar-grid" class="grid grid-cols-7 gap-1.5">
+                            <!-- 動態日期 -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="bg-white border-t border-slate-100 py-6 mt-12 text-center text-xs text-slate-400">
+        <p>© 2026 電子點名請假系統 · 專為手機與桌機優化</p>
+    </footer>
+
+
+    <!-- 彈出視窗：請假類別與事由填寫 -->
+    <div id="leave-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden transform scale-95 transition-transform duration-300" id="leave-modal-content">
+            <div class="bg-amber-50 px-6 py-4 border-b border-amber-100 flex items-center justify-between">
+                <div class="flex items-center space-x-2 text-amber-700">
+                    <i class="fa-solid fa-calendar-minus text-xl"></i>
+                    <h3 class="font-bold text-lg" id="leave-modal-title">辦理請假登記</h3>
+                </div>
+                <button onclick="closeLeaveModal()" class="text-slate-400 hover:text-slate-600 transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="p-6">
+                <input type="hidden" id="leave-target-id">
+                
+                <label class="block text-sm font-semibold text-slate-700 mb-2">選擇假別</label>
+                <div class="grid grid-cols-3 gap-2 mb-4">
+                    <button type="button" onclick="selectLeaveType('事假')" id="btn-leave-personal" class="py-2.5 rounded-xl border-2 text-sm font-semibold text-center transition duration-150 border-slate-200 hover:bg-slate-50 text-slate-700">
+                        事假
+                    </button>
+                    <button type="button" onclick="selectLeaveType('病假')" id="btn-leave-sick" class="py-2.5 rounded-xl border-2 text-sm font-semibold text-center transition duration-150 border-slate-200 hover:bg-slate-50 text-slate-700">
+                        病假
+                    </button>
+                    <button type="button" onclick="selectLeaveType('喪假')" id="btn-leave-bereavement" class="py-2.5 rounded-xl border-2 text-sm font-semibold text-center transition duration-150 border-slate-200 hover:bg-slate-50 text-slate-700">
+                        喪假
+                    </button>
+                </div>
+
+                <!-- 動態呈現：事假事由填寫框 -->
+                <div id="personal-reason-container" class="hidden mb-6">
+                    <label for="leave-reason" class="block text-sm font-semibold text-slate-700 mb-2">
+                        請假事由 <span class="text-rose-500">*</span>
+                    </label>
+                    <textarea id="leave-reason" rows="3" placeholder="請輸入請假具體事由..." class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm resize-none"></textarea>
+                </div>
+
+                <div class="flex space-x-2">
+                    <button onclick="closeLeaveModal()" class="flex-1 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-sm transition duration-200">
+                        取消
+                    </button>
+                    <button onclick="submitLeave()" class="flex-1 py-3 bg-amber-500 hover:bg-amber-600 text-white font-semibold rounded-xl text-sm transition duration-200">
+                        確認請假
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 彈出視窗：管理員控制台 -->
+    <div id="member-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full overflow-hidden transform scale-95 transition-transform duration-300 flex flex-col max-h-[85vh]" id="member-modal-content">
+            
+            <!-- 控制台標頭 -->
+            <div class="bg-indigo-50 px-6 py-4 border-b border-indigo-100 flex items-center justify-between">
+                <div class="flex items-center space-x-2 text-indigo-700">
+                    <i class="fa-solid fa-users-gear text-xl"></i>
+                    <h3 class="font-bold text-lg">管理員主控台</h3>
+                </div>
+                <button onclick="closeMemberModal()" class="text-slate-400 hover:text-slate-600 transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- 頁籤導覽 (Tabs) -->
+            <div class="flex border-b border-slate-100 bg-slate-50 px-4">
+                <button onclick="switchAdminTab('members')" id="tab-btn-members" class="flex-1 py-3 text-sm font-bold border-b-2 border-indigo-600 text-indigo-600 transition focus:outline-none">
+                    <i class="fa-solid fa-users mr-1"></i>人員名單
+                </button>
+                <button onclick="switchAdminTab('admins')" id="tab-btn-admins" class="flex-1 py-3 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition focus:outline-none">
+                    <i class="fa-solid fa-user-shield mr-1"></i>管理員帳號
+                </button>
+                <button onclick="switchAdminTab('security')" id="tab-btn-security" class="flex-1 py-3 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition focus:outline-none">
+                    <i class="fa-solid fa-key mr-1"></i>修改密碼
+                </button>
+            </div>
+            
+            <!-- 頁籤內容區 -->
+            <div class="p-6 flex-grow overflow-y-auto space-y-4">
+                
+                <!-- 頁籤 1：人員名單管理 -->
+                <div id="tab-content-members" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">新增點名成員</label>
+                        <div class="flex space-x-2">
+                            <input type="text" id="new-member-name" placeholder="請輸入姓名" class="flex-grow px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                            <button onclick="addNewMember()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition duration-200 whitespace-nowrap">
+                                <i class="fa-solid fa-plus mr-1"></i>新增
+                            </button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">現有人員名單 (<span id="modal-member-count">0</span> 人)</label>
+                        <div class="border border-slate-100 rounded-xl divide-y divide-slate-100 max-h-60 overflow-y-auto" id="modal-member-list">
+                            <!-- 動態生成人員條目 -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 頁籤 2：管理員帳號管理 -->
+                <div id="tab-content-admins" class="hidden space-y-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">新增授權管理員</label>
+                        <div class="space-y-2">
+                            <input type="email" id="new-admin-email" placeholder="輸入管理員信箱" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                            <div class="flex space-x-2">
+                                <input type="password" id="new-admin-password" placeholder="設定該帳號密碼" class="flex-grow px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                                <button onclick="addNewAdminAccount()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition duration-200 whitespace-nowrap">
+                                    <i class="fa-solid fa-plus mr-1"></i>新增
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">已授權管理員信箱清單 (<span id="modal-admin-count">0</span>)</label>
+                        <div class="border border-slate-100 rounded-xl divide-y divide-slate-100 max-h-52 overflow-y-auto" id="modal-admin-list">
+                            <!-- 動態生成管理員帳號條目 -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 頁籤 3：安全密碼修改 -->
+                <div id="tab-content-security" class="hidden space-y-4">
+                    <p class="text-xs text-slate-400 font-medium">安全提示：此處將修改【目前登入帳號】(<span id="security-current-email" class="font-bold text-indigo-600"></span>) 的專屬登入密碼。</p>
+                    <div class="space-y-3">
+                        <div>
+                            <label for="pwd-current" class="block text-xs font-bold text-slate-600 mb-1">目前密碼</label>
+                            <input type="password" id="pwd-current" placeholder="請輸入舊密碼" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                        </div>
+                        <div>
+                            <label for="pwd-new" class="block text-xs font-bold text-slate-600 mb-1">新的密碼</label>
+                            <input type="password" id="pwd-new" placeholder="新密碼" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                        </div>
+                        <div>
+                            <label forbid="pwd-confirm" class="block text-xs font-bold text-slate-600 mb-1">再次確認新密碼</label>
+                            <input type="password" id="pwd-confirm" placeholder="再次輸入新密碼" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                        </div>
+                        <div class="pt-2">
+                            <button onclick="submitChangePassword()" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm transition duration-200">
+                                <i class="fa-solid fa-shield-halved mr-1"></i>變更我的密碼
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- 控制台頁尾 -->
+            <div class="p-4 bg-slate-50 border-t border-slate-100 flex justify-end">
+                <button onclick="closeMemberModal()" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm transition duration-200">
+                    關閉並套用
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 彈出視窗：確認刪除人員 (管理員專用) -->
+    <div id="delete-confirm-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full overflow-hidden transform scale-95 transition-transform duration-300" id="delete-confirm-content">
+            <div class="bg-rose-50 px-6 py-4 border-b border-rose-100 flex items-center space-x-2 text-rose-700">
+                <i class="fa-solid fa-triangle-exclamation text-xl"></i>
+                <h3 class="font-bold text-lg">確認刪除人員</h3>
+            </div>
+            <div class="p-6">
+                <p class="text-slate-600 mb-6 text-sm">您確定要刪除 <span id="delete-target-name" class="font-bold text-slate-800"></span> 嗎？這將會一併移除該人員在所有日期中的點名設定，且無法還原。</p>
+                <input type="hidden" id="delete-target-id">
+                <div class="flex space-x-2">
+                    <button onclick="closeDeleteModal()" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-sm transition duration-200">
+                        取消
+                    </button>
+                    <button onclick="executeDeleteMember()" class="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-xl text-sm transition duration-200">
+                        確認刪除
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 彈出視窗：修改姓名 (管理員專用) -->
+    <div id="edit-member-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full overflow-hidden transform scale-95 transition-transform duration-300" id="edit-member-content">
+            <div class="bg-indigo-50 px-6 py-4 border-b border-indigo-100 flex items-center space-x-2 text-indigo-700">
+                <i class="fa-regular fa-pen-to-square text-xl"></i>
+                <h3 class="font-bold text-lg">修改姓名</h3>
+            </div>
+            <div class="p-6">
+                <input type="hidden" id="edit-target-id">
+                <label for="edit-member-input" class="block text-sm font-semibold text-slate-700 mb-2">人員姓名</label>
+                <input type="text" id="edit-member-input" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm mb-6">
+                <div class="flex space-x-2">
+                    <button onclick="closeEditModal()" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-sm transition duration-200">
+                        取消
+                    </button>
+                    <button onclick="submitEditMember()" class="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm transition duration-200">
+                        儲存修改
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 彈出視窗：確認刪除管理員 (管理員專用) -->
+    <div id="delete-admin-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full overflow-hidden transform scale-95 transition-transform duration-300" id="delete-admin-content">
+            <div class="bg-rose-50 px-6 py-4 border-b border-rose-100 flex items-center space-x-2 text-rose-700">
+                <i class="fa-solid fa-user-minus text-xl"></i>
+                <h3 class="font-bold text-lg">移除非授權管理員</h3>
+            </div>
+            <div class="p-6">
+                <p class="text-slate-600 mb-6 text-sm">您確定要移除管理員信箱 <span id="delete-admin-target-email" class="font-bold text-slate-800"></span> 嗎？移除後該信箱將無法再登入系統進行任何管理設定。</p>
+                <input type="hidden" id="delete-admin-target-id">
+                <div class="flex space-x-2">
+                    <button onclick="closeDeleteAdminModal()" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-sm transition duration-200">
+                        取消
+                    </button>
+                    <button onclick="executeDeleteAdmin()" class="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-xl text-sm transition duration-200">
+                        確認移除
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 自訂通知 Toast Message -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-10 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-800 text-white px-5 py-3 rounded-xl shadow-lg flex items-center space-x-2">
+            <span id="toast-icon" class="text-emerald-400"><i class="fa-solid fa-circle-check"></i></span>
+            <span id="toast-message" class="text-sm font-medium">提示訊息</span>
+        </div>
+    </div>
+
+    <!-- JavaScript 邏輯 -->
+    <script>
+        // 初始化預設人員名單
+        const DEFAULT_MEMBERS = [
+            { id: "m1", name: "張家豪" },
+            { id: "m2", name: "林志明" },
+            { id: "m3", name: "王小婷" },
+            { id: "m4", name: "陳雅婷" },
+            { id: "m5", name: "劉冠廷" },
+            { id: "m6", name: "李美玲" },
+            { id: "m7", name: "黃俊傑" },
+            { id: "m8", name: "吳佩珊" }
+        ];
+
+        // 系統狀態
+        let state = {
+            members: [],
+            records: {},          // 結構: { 'YYYY-MM-DD': { 'memberId': { status, leaveType, reason, timestamp } } }
+            admins: {},           // 存放各個管理員與對應密碼的物件 { email: password }
+            memberAccounts: {},   // 存放在線人員帳號 { email: { memberId, password } }
+            currentDate: ""
+        };
+
+        // 目前登入的會話狀態 (Session)
+        let session = {
+            isLoggedIn: false,
+            role: "",             // "admin" 或 "member"
+            email: "",
+            memberId: ""          // 登入人員時對應的 ID
+        };
+
+        // 月曆模組狀態
+        let calendarState = {
+            year: 2026,
+            month: 4,             // 0-11 代表 1-12月
+            selectedMemberId: ""
+        };
+
+        // 選擇的請假假別暫存
+        let selectedLeaveTypeTemp = "";
+
+        // 初始化設定
+        window.onload = function() {
+            // 設定今日日期
+            const today = getTodayDateString();
+            document.getElementById('rollcall-date').value = today;
+            state.currentDate = today;
+
+            // 解析年月做為月曆初始設定
+            const parts = today.split('-');
+            calendarState.year = parseInt(parts[0], 10);
+            calendarState.month = parseInt(parts[1], 10) - 1;
+
+            // 1. 讀取 LocalStorage 資料或初始化
+            loadDataFromLocalStorage();
+
+            // 2. 檢查目前是否有儲存的 Session (防止重新整理需重複登入)
+            loadSession();
+
+            // 3. 渲染
+            renderAll();
+        };
+
+        // 取得今日日期字串 YYYY-MM-DD
+        function getTodayDateString() {
+            const today = new Date();
+            const yyyy = today.getFullYear();
+            const mm = String(today.getMonth() + 1).padStart(2, '0');
+            const dd = String(today.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        // 取得目前時間字串 HH:MM:SS
+        function getCurrentTimeString() {
+            const now = new Date();
+            return now.toTimeString().split(' ')[0];
+        }
+
+        // 從 LocalStorage 載入資料
+        function loadDataFromLocalStorage() {
+            // 1. 人員名冊
+            const savedMembers = localStorage.getItem('rollcall_members');
+            if (savedMembers) {
+                state.members = JSON.parse(savedMembers);
+            } else {
+                state.members = [...DEFAULT_MEMBERS];
+                saveMembersToLocalStorage();
+            }
+
+            // 2. 點名紀錄
+            const savedRecords = localStorage.getItem('rollcall_records');
+            if (savedRecords) {
+                state.records = JSON.parse(savedRecords);
+            } else {
+                state.records = {};
+            }
+
+            // 3. 管理員對應表 (固定鎖死這兩位)
+            const savedAdminsMap = localStorage.getItem('rollcall_admins_map');
+            if (savedAdminsMap) {
+                state.admins = JSON.parse(savedAdminsMap);
+            } else {
+                // 預設寫入指定的兩組帳密
+                state.admins = {
+                    "class801@ttes.tyc.edu.tw": "admin801",
+                    "class802@ttes.tyc.edu.tw": "admin802"
+                };
+                saveAdminsToLocalStorage();
+            }
+
+            // 4. 載入註冊的人員帳號對應
+            const savedMemberAccounts = localStorage.getItem('rollcall_member_accounts');
+            if (savedMemberAccounts) {
+                state.memberAccounts = JSON.parse(savedMemberAccounts);
+            } else {
+                state.memberAccounts = {};
+                saveMemberAccountsToLocalStorage();
+            }
+        }
+
+        // 儲存至 LocalStorage
+        function saveMembersToLocalStorage() {
+            localStorage.setItem('rollcall_members', JSON.stringify(state.members));
+        }
+
+        function saveRecordsToLocalStorage() {
+            localStorage.setItem('rollcall_records', JSON.stringify(state.records));
+        }
+
+        // 儲存管理員對應表
+        function saveAdminsToLocalStorage() {
+            localStorage.setItem('rollcall_admins_map', JSON.stringify(state.admins));
+        }
+
+        // 儲存註冊的人員帳號對應
+        function saveMemberAccountsToLocalStorage() {
+            localStorage.setItem('rollcall_member_accounts', JSON.stringify(state.memberAccounts));
+        }
+
+        // 登入狀態持久化
+        function saveSession() {
+            localStorage.setItem('rollcall_session', JSON.stringify(session));
+        }
+
+        function loadSession() {
+            const saved = localStorage.getItem('rollcall_session');
+            if (saved) {
+                session = JSON.parse(saved);
+            }
+        }
+
+        // 切換點名日期
+        function changeDate(newDate) {
+            state.currentDate = newDate;
+            document.getElementById('rollcall-date').value = newDate;
+
+            // 連動更新月曆焦點年月
+            const parts = newDate.split('-');
+            calendarState.year = parseInt(parts[0], 10);
+            calendarState.month = parseInt(parts[1], 10) - 1;
+
+            renderAll();
+            showToast(`日期已切換：${newDate}`, "info");
+        }
+
+        // 切換門戶頁籤
+        function switchAuthTab(tab) {
+            const tabs = ['member-login', 'member-register', 'admin-login'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`auth-tab-${t}`);
+                const form = document.getElementById(`form-${t}`);
+                if (t === tab) {
+                    btn.className = "flex-1 py-3 text-sm font-bold border-b-2 border-indigo-600 text-indigo-600 transition focus:outline-none";
+                    form.classList.remove('hidden');
+                } else {
+                    btn.className = "flex-1 py-3 text-sm font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-600 transition focus:outline-none";
+                    form.classList.add('hidden');
+                }
+            });
+
+            if (tab === 'member-register') {
+                populateUnclaimedMembersDropdown();
+            }
+        }
+
+        // 載入未註冊綁定的人員下拉選單
+        function populateUnclaimedMembersDropdown() {
+            const select = document.getElementById('register-select-member');
+            const tips = document.getElementById('no-unclaimed-tips');
+            select.innerHTML = "";
+
+            // 找出所有已被註冊綁定的 MemberID
+            const claimedIds = Object.values(state.memberAccounts).map(acc => acc.memberId);
+            // 過濾出尚未被註冊的人員
+            const unclaimed = state.members.filter(m => !claimedIds.includes(m.id));
+
+            if (unclaimed.length === 0) {
+                tips.classList.remove('hidden');
+                select.classList.add('opacity-50', 'pointer-events-none');
+            } else {
+                tips.classList.add('hidden');
+                select.classList.remove('opacity-50', 'pointer-events-none');
+                unclaimed.forEach(m => {
+                    const opt = document.createElement('option');
+                    opt.value = m.id;
+                    opt.innerText = m.name;
+                    select.appendChild(opt);
+                });
+            }
+        }
+
+        // ================= 登入與註冊提交邏輯 =================
+
+        // A. 人員登入
+        function submitMemberLogin() {
+            const email = document.getElementById('login-member-email').value.trim().toLowerCase();
+            const pwd = document.getElementById('login-member-pwd').value;
+
+            if (!email || !pwd) {
+                showToast("請完整填寫信箱與密碼！", "error");
+                return;
+            }
+
+            const acc = state.memberAccounts[email];
+            if (acc && acc.password === pwd) {
+                session.isLoggedIn = true;
+                session.role = "member";
+                session.email = email;
+                session.memberId = acc.memberId;
+                
+                // 設定月曆當前焦點為該人員
+                calendarState.selectedMemberId = acc.memberId;
+
+                saveSession();
+                renderAll();
+                showToast("人員登入成功！已鎖定為您個人的出勤畫面", "success");
+            } else {
+                showToast("登入失敗：信箱不存在或密碼錯誤！", "error");
+            }
+        }
+
+        // B. 人員註冊安全綁定
+        function submitMemberRegister() {
+            const selectEl = document.getElementById('register-select-member');
+            const memberId = selectEl.value;
+            const email = document.getElementById('register-member-email').value.trim().toLowerCase();
+            const pwd = document.getElementById('register-member-pwd').value;
+            const pwdConfirm = document.getElementById('register-member-pwd-confirm').value;
+
+            if (!memberId) {
+                showToast("無名冊人員可進行綁定！請通知管理員加入您", "error");
+                return;
+            }
+
+            if (!email || !pwd || !pwdConfirm) {
+                showToast("請填寫所有註冊欄位！", "error");
+                return;
+            }
+
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(email)) {
+                showToast("信箱格式不正確！", "error");
+                return;
+            }
+
+            if (pwd !== pwdConfirm) {
+                showToast("兩次密碼輸入不一致！", "error");
+                return;
+            }
+
+            if (state.memberAccounts[email]) {
+                showToast("此信箱已被註冊為其他人員帳號！", "error");
+                return;
+            }
+
+            // 儲存註冊資訊
+            state.memberAccounts[email] = {
+                memberId: memberId,
+                password: pwd
+            };
+            saveMemberAccountsToLocalStorage();
+
+            // 註冊成功後自動登入
+            session.isLoggedIn = true;
+            session.role = "member";
+            session.email = email;
+            session.memberId = memberId;
+            calendarState.selectedMemberId = memberId;
+
+            saveSession();
+            renderAll();
+            showToast("註冊並安全綁定成功！歡迎登入", "success");
+        }
+
+        // C. 管理員登入
+        function submitAdminLogin() {
+            const email = document.getElementById('login-admin-email').value.trim().toLowerCase();
+            const pwd = document.getElementById('login-admin-pwd').value;
+
+            if (!email || !pwd) {
+                showToast("請輸入管理員帳密！", "error");
+                return;
+            }
+
+            if (state.admins[email] && state.admins[email] === pwd) {
+                session.isLoggedIn = true;
+                session.role = "admin";
+                session.email = email;
+                session.memberId = "";
+
+                // 管理員預設看名單中的第一個人員月曆
+                if (state.members.length > 0) {
+                    calendarState.selectedMemberId = state.members[0].id;
+                }
+
+                saveSession();
+                renderAll();
+                showToast(`解鎖成功！歡迎進入班級管理員控制台`, "success");
+            } else {
+                showToast("管理驗證失敗：帳號或密碼錯誤！", "error");
+            }
+        }
+
+        // 登出
+        function handleLogout() {
+            session.isLoggedIn = false;
+            session.role = "";
+            session.email = "";
+            session.memberId = "";
+            saveSession();
+            
+            // 清空輸入框
+            document.getElementById('login-member-email').value = "";
+            document.getElementById('login-member-pwd').value = "";
+            document.getElementById('login-admin-email').value = "";
+            document.getElementById('login-admin-pwd').value = "";
+
+            renderAll();
+            showToast("您已成功安全登出", "info");
+        }
+
+        // 渲染月曆查詢人員下拉選單 (管理員專屬)
+        function renderCalendarMemberDropdown() {
+            const selectWrapper = document.getElementById('calendar-select-wrapper');
+            const singleNameEl = document.getElementById('calendar-member-single');
+            const select = document.getElementById('calendar-member-select');
+            
+            select.innerHTML = "";
+
+            if (session.role === 'admin') {
+                // 管理員：顯示全體人員下拉選單
+                selectWrapper.classList.remove('hidden');
+                singleNameEl.classList.add('hidden');
+
+                state.members.forEach(member => {
+                    const opt = document.createElement('option');
+                    opt.value = member.id;
+                    opt.innerText = member.name;
+                    if (member.id === calendarState.selectedMemberId) {
+                        opt.selected = true;
+                    }
+                    select.appendChild(opt);
+                });
+
+                // 防呆修正焦點
+                if (state.members.length > 0 && !state.members.some(m => m.id === calendarState.selectedMemberId)) {
+                    calendarState.selectedMemberId = state.members[0].id;
+                    select.value = calendarState.selectedMemberId;
+                }
+            } else if (session.role === 'member') {
+                // 一般人員：鎖定且隱藏選單，只顯示個人姓名
+                selectWrapper.classList.add('hidden');
+                singleNameEl.classList.remove('hidden');
+                
+                const loggedInMember = state.members.find(m => m.id === session.memberId);
+                if (loggedInMember) {
+                    singleNameEl.innerText = `${loggedInMember.name} (個人月曆)`;
+                    calendarState.selectedMemberId = session.memberId; // 強制鎖定自己的 ID
+                } else {
+                    singleNameEl.innerText = "未知人員";
+                }
+            }
+        }
+
+        // 月曆選單切換
+        function onCalendarMemberChange() {
+            calendarState.selectedMemberId = document.getElementById('calendar-member-select').value;
+            renderCalendarView();
+        }
+
+        // 月曆翻月
+        function navigateMonth(direction) {
+            calendarState.month += direction;
+            if (calendarState.month > 11) {
+                calendarState.month = 0;
+                calendarState.year += 1;
+            } else if (calendarState.month < 0) {
+                calendarState.month = 11;
+                calendarState.year -= 1;
+            }
+            renderCalendarView();
+        }
+
+        // 重新繪製整個系統主畫面
+        function renderAll() {
+            const portal = document.getElementById('auth-portal');
+
+            if (!session.isLoggedIn) {
+                // 未登入：強制顯現門戶
+                portal.classList.remove('hidden');
+                switchAuthTab('member-login');
+                document.body.style.overflow = 'hidden'; // 鎖定滾動
+                return;
+            }
+
+            // 已登入：隱藏門戶，載入主畫面
+            portal.classList.add('hidden');
+            document.body.style.overflow = 'auto';
+
+            renderStatistics();
+            renderCalendarMemberDropdown();
+            renderCalendarView();
+            renderMemberList();
+            renderModalMemberList();
+            renderModalAdminList();
+            updateRoleUI();
+        }
+
+        // 繪製整月月曆網格
+        function renderCalendarView() {
+            const grid = document.getElementById('calendar-grid');
+            const title = document.getElementById('calendar-month-title');
+            
+            grid.innerHTML = "";
+            title.innerText = `${calendarState.year}年 ${String(calendarState.month + 1).padStart(2, '0')}月`;
+
+            const firstDayIndex = new Date(calendarState.year, calendarState.month, 1).getDay();
+            const totalDays = new Date(calendarState.year, calendarState.month + 1, 0).getDate();
+            const prevMonthTotalDays = new Date(calendarState.year, calendarState.month, 0).getDate();
+
+            // 1. 上個月補白
+            for (let i = firstDayIndex - 1; i >= 0; i--) {
+                const dayNum = prevMonthTotalDays - i;
+                const prevMonthIndex = calendarState.month === 0 ? 11 : calendarState.month - 1;
+                const prevYear = calendarState.month === 0 ? calendarState.year - 1 : calendarState.year;
+                const dateStr = `${prevYear}-${String(prevMonthIndex + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+                
+                const dayCell = createCalendarCell(dayNum, false, dateStr, true);
+                grid.appendChild(dayCell);
+            }
+
+            // 2. 本月日期 (彩色出勤)
+            for (let day = 1; day <= totalDays; day++) {
+                const dateStr = `${calendarState.year}-${String(calendarState.month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const dayCell = createCalendarCell(day, true, dateStr, false);
+                grid.appendChild(dayCell);
+            }
+
+            // 3. 下個月補白
+            const totalCellsUsed = firstDayIndex + totalDays;
+            const remainingCells = (7 - (totalCellsUsed % 7)) % 7;
+            for (let day = 1; day <= remainingCells; day++) {
+                const nextMonthIndex = calendarState.month === 11 ? 0 : calendarState.month + 1;
+                const nextYear = calendarState.month === 11 ? calendarState.year + 1 : calendarState.year;
+                const dateStr = `${nextYear}-${String(nextMonthIndex + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                
+                const dayCell = createCalendarCell(day, false, dateStr, true);
+                grid.appendChild(dayCell);
+            }
+        }
+
+        // 建立月曆單格
+        function createCalendarCell(dayNum, isCurrentMonth, dateStr, isAdjacentMonth) {
+            const cell = document.createElement('div');
+            cell.className = "min-h-[64px] p-1.5 rounded-xl border flex flex-col justify-between transition cursor-pointer hover:shadow-sm ";
+
+            let statusBadgeHtml = "";
+            let bgColorClass = "bg-white border-slate-100 hover:bg-slate-50";
+            let textColorClass = "text-slate-700 font-bold";
+
+            if (isCurrentMonth) {
+                const dailyRecord = state.records[dateStr];
+                const memberRecord = dailyRecord ? dailyRecord[calendarState.selectedMemberId] : null;
+
+                if (memberRecord) {
+                    if (memberRecord.status === 'present') {
+                        bgColorClass = "bg-emerald-50 border-emerald-200 text-emerald-900 hover:bg-emerald-100/70";
+                        textColorClass = "text-emerald-700 font-bold";
+                        statusBadgeHtml = `
+                            <div class="text-[9px] bg-emerald-500 text-white py-0.5 rounded font-bold mt-1 text-center shadow-sm truncate">
+                                出席
+                            </div>`;
+                    } else if (memberRecord.status === 'leave') {
+                        bgColorClass = "bg-amber-50 border-amber-200 text-amber-950 hover:bg-amber-100/70";
+                        textColorClass = "text-amber-800 font-bold";
+                        statusBadgeHtml = `
+                            <div class="text-[9px] bg-amber-500 text-white py-0.5 rounded font-bold mt-1 text-center shadow-sm truncate" title="${memberRecord.reason ? '事由: ' + memberRecord.reason : ''}">
+                                ${memberRecord.leaveType || '請假'}
+                            </div>`;
+                    }
+                } else {
+                    bgColorClass = "bg-white border-slate-100 hover:bg-slate-50";
+                    statusBadgeHtml = `
+                        <div class="text-[9px] text-slate-300 border border-dashed border-slate-100 py-0.5 rounded text-center mt-1 font-medium">
+                            未登記
+                        </div>`;
+                }
+
+                if (dateStr === state.currentDate) {
+                    cell.className += " ring-2 ring-indigo-500 ";
+                }
+            } else if (isAdjacentMonth) {
+                bgColorClass = "bg-slate-50/50 border-transparent";
+                textColorClass = "text-slate-300 font-normal";
+                statusBadgeHtml = `<div class="text-[9px] text-slate-300 italic text-center mt-1">-</div>`;
+            }
+
+            cell.className += ` ${bgColorClass}`;
+
+            const isToday = (dateStr === getTodayDateString());
+            const todayIndicator = isToday ? `<span class="w-1.5 h-1.5 rounded-full bg-rose-500 block" title="今天"></span>` : ``;
+
+            cell.innerHTML = `
+                <div class="flex items-center justify-between w-full">
+                    <span class="text-xs ${textColorClass}">${dayNum}</span>
+                    ${todayIndicator}
+                </div>
+                <div class="w-full">
+                    ${statusBadgeHtml}
+                </div>
+            `;
+
+            cell.onclick = function() {
+                changeDate(dateStr);
+            };
+
+            return cell;
+        }
+
+        // 更新管理員權限 UI 與按鈕可見度
+        function updateRoleUI() {
+            const badge = document.getElementById('role-badge');
+            const consoleBtn = document.getElementById('admin-console-btn');
+            const quickActions = document.getElementById('admin-quick-actions');
+            const listTitle = document.getElementById('list-title');
+            
+            if (session.role === 'admin') {
+                // 管理員模式：呈現象徵標章與控制台按鈕
+                badge.className = "inline-block mt-1 text-[10px] bg-rose-600 text-white px-2 py-0.5 rounded font-bold animate-pulse";
+                badge.innerHTML = `<i class="fa-solid fa-user-shield"></i> 班級管理員 (${session.email})`;
+                
+                consoleBtn.classList.remove('hidden');
+                quickActions.classList.remove('hidden');
+                listTitle.innerText = "班級每日登錄名單";
+            } else if (session.role === 'member') {
+                // 人員登入：隱藏全部管理工具，只保留登出
+                const loggedInMember = state.members.find(m => m.id === session.memberId);
+                const currentName = loggedInMember ? loggedInMember.name : "未知人員";
+
+                badge.className = "inline-block mt-1 text-[10px] bg-indigo-800 text-indigo-200 px-2 py-0.5 rounded font-medium";
+                badge.innerHTML = `<i class="fa-solid fa-user"></i> 已登入成員：${currentName}`;
+                
+                consoleBtn.classList.add('hidden');
+                quickActions.classList.add('hidden');
+                listTitle.innerText = "我的每日請假登記";
+            }
+        }
+
+        // 彙整並渲染當前統計數值
+        function renderStatistics() {
+            const dateRecords = state.records[state.currentDate] || {};
+            const total = state.members.length;
+            
+            let presentCount = 0;
+            let leaveCount = 0;
+
+            state.members.forEach(m => {
+                const rec = dateRecords[m.id];
+                if (rec) {
+                    if (rec.status === 'present') presentCount++;
+                    if (rec.status === 'leave') leaveCount++;
+                }
+            });
+
+            const unmarkedCount = total - presentCount - leaveCount;
+
+            document.getElementById('stat-total').innerText = `${total} 人`;
+            document.getElementById('stat-present').innerText = `${presentCount} 人`;
+            document.getElementById('stat-leave').innerText = `${leaveCount} 人`;
+            document.getElementById('stat-unmarked').innerText = `${unmarkedCount} 人`;
+
+            // 更新最後登記時間
+            const lastUpdateText = document.getElementById('last-update-text');
+            const timestamps = Object.values(dateRecords).map(r => r.timestamp).filter(Boolean);
+            if (timestamps.length > 0) {
+                timestamps.sort();
+                const lastTime = timestamps[timestamps.length - 1];
+                lastUpdateText.innerHTML = `本日最後登記：<span class="font-semibold text-indigo-600">${lastTime}</span>`;
+            } else {
+                lastUpdateText.innerText = "本日無任何出勤登記";
+            }
+        }
+
+        // 核心渲染：渲染點名與請假登記列表
+        function renderMemberList() {
+            const container = document.getElementById('member-list-container');
+            const emptyState = document.getElementById('empty-state');
+            
+            container.innerHTML = "";
+
+            if (state.members.length === 0) {
+                emptyState.classList.remove('hidden');
+                container.classList.add('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            container.classList.remove('hidden');
+
+            const dateRecords = state.records[state.currentDate] || {};
+
+            // 實施人員安全性隔離：一般成員只呈現他自己
+            let visibleMembers = [];
+            if (session.role === 'admin') {
+                visibleMembers = state.members; // 管理員可見全班
+            } else if (session.role === 'member') {
+                visibleMembers = state.members.filter(m => m.id === session.memberId); // 人員僅可見自己
+            }
+
+            visibleMembers.forEach((member) => {
+                const rec = dateRecords[member.id];
+                const status = rec ? rec.status : 'unmarked'; 
+                const timestamp = rec ? rec.timestamp : '';
+                
+                const itemDiv = document.createElement('div');
+                itemDiv.className = `p-4 sm:px-6 transition duration-150 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 ${
+                    status === 'present' ? 'bg-emerald-50/40' : status === 'leave' ? 'bg-amber-50/40' : 'hover:bg-slate-50'
+                }`;
+
+                let statusBadge = "";
+                if (status === 'present') {
+                    statusBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800"><i class="fa-solid fa-circle-check mr-1"></i>已出席 ${timestamp}</span>`;
+                } else if (status === 'leave') {
+                    const leaveType = rec.leaveType || '';
+                    const reason = rec.reason ? ` (${rec.reason})` : '';
+                    statusBadge = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800"><i class="fa-solid fa-clock mr-1"></i>${leaveType}${reason} ${timestamp}</span>`;
+                } else {
+                    statusBadge = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-500"><i class="fa-solid fa-circle-minus mr-1"></i>未登記</span>`;
+                }
+
+                // 姓名旁小鉛筆 (限管理員可點選)
+                const editButtonHtml = (session.role === 'admin') 
+                    ? `<button onclick="editMemberInline('${member.id}', '${member.name}')" class="text-slate-400 hover:text-indigo-600 transition" title="修改名稱">
+                            <i class="fa-regular fa-pen-to-square text-xs"></i>
+                       </button>`
+                    : ``;
+
+                // 核心安全規則：只有管理員模式會顯現「出席」按鈕
+                const presentBtnHtml = (session.role === 'admin') 
+                    ? `<button onclick="setPresent('${member.id}')" class="flex-1 sm:flex-initial px-4 py-2 rounded-xl text-sm font-bold flex items-center justify-center space-x-1 transition duration-150 ${
+                        status === 'present' 
+                        ? 'bg-emerald-600 text-white shadow-sm' 
+                        : 'bg-white hover:bg-emerald-50 text-slate-700 border border-slate-200 hover:border-emerald-200'
+                    }">
+                        <i class="fa-solid fa-check text-xs"></i>
+                        <span>出席</span>
+                       </button>`
+                    : ``;
+
+                itemDiv.innerHTML = `
+                    <div class="flex items-center space-x-4">
+                        <div class="h-10 w-10 rounded-full flex items-center justify-center font-bold text-white shadow-sm ${
+                            status === 'present' ? 'bg-emerald-500' : status === 'leave' ? 'bg-amber-500' : 'bg-slate-300'
+                        }">
+                            ${member.name.charAt(0)}
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-slate-800 text-base flex items-center gap-2">
+                                <span>${member.name}</span>
+                                ${editButtonHtml}
+                            </h4>
+                            <div class="mt-1 flex flex-wrap gap-2 items-center">
+                                ${statusBadge}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center space-x-2">
+                        ${presentBtnHtml}
+                        <button onclick="openLeaveModal('${member.id}')" class="flex-1 sm:flex-initial px-4 py-2 rounded-xl text-sm font-bold flex items-center justify-center space-x-1 transition duration-150 ${
+                            status === 'leave' 
+                            ? 'bg-amber-500 text-white shadow-sm' 
+                            : 'bg-white hover:bg-amber-50 text-slate-700 border border-slate-200 hover:border-amber-200'
+                        }">
+                            <i class="fa-solid fa-calendar-minus text-xs"></i>
+                            <span>辦理請假</span>
+                        </button>
+                    </div>
+                `;
+
+                container.appendChild(itemDiv);
+            });
+        }
+
+        // 單人出席 (管理員專用)
+        function setPresent(memberId) {
+            if (!state.records[state.currentDate]) {
+                state.records[state.currentDate] = {};
+            }
+
+            state.records[state.currentDate][memberId] = {
+                status: 'present',
+                leaveType: null,
+                reason: null,
+                timestamp: getCurrentTimeString()
+            };
+
+            saveRecordsToLocalStorage();
+            calendarState.selectedMemberId = memberId; // 連動月曆
+            renderAll();
+        }
+
+        // 全員一鍵出席 (管理員專用)
+        function quickSetAllPresent() {
+            if (state.members.length === 0) {
+                showToast("目前無任何人員可以進行登記", "error");
+                return;
+            }
+
+            if (!state.records[state.currentDate]) {
+                state.records[state.currentDate] = {};
+            }
+
+            const nowTime = getCurrentTimeString();
+            state.members.forEach(member => {
+                state.records[state.currentDate][member.id] = {
+                    status: 'present',
+                    leaveType: null,
+                    reason: null,
+                    timestamp: nowTime
+                };
+            });
+
+            saveRecordsToLocalStorage();
+            renderAll();
+            showToast("全員出席登記完成！", "success");
+        }
+
+        // 重置今日紀錄 (管理員專用)
+        function resetCurrentDateRecords() {
+            if (state.records[state.currentDate]) {
+                delete state.records[state.currentDate];
+                saveRecordsToLocalStorage();
+                renderAll();
+                showToast("本日出勤登記已被重置為空狀態", "info");
+            } else {
+                showToast("本日無任何點名登記紀錄", "info");
+            }
+        }
+
+        // 開啟請假視窗
+        function openLeaveModal(memberId) {
+            const member = state.members.find(m => m.id === memberId);
+            if (!member) return;
+
+            document.getElementById('leave-target-id').value = memberId;
+            document.getElementById('leave-modal-title').innerText = `登記 ${member.name} 的請假假別`;
+            document.getElementById('leave-reason').value = "";
+            
+            resetLeaveTypeButtons();
+            selectLeaveType('事假'); 
+
+            const modal = document.getElementById('leave-modal');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                document.getElementById('leave-modal-content').classList.remove('scale-95');
+            }, 10);
+        }
+
+        // 關閉請假視窗
+        function closeLeaveModal() {
+            const modal = document.getElementById('leave-modal');
+            modal.classList.add('opacity-0');
+            document.getElementById('leave-modal-content').classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        function resetLeaveTypeButtons() {
+            const btns = {
+                '事假': 'btn-leave-personal',
+                '病假': 'btn-leave-sick',
+                '喪假': 'btn-leave-bereavement'
+            };
+            Object.values(btns).forEach(id => {
+                const el = document.getElementById(id);
+                el.className = "py-2.5 rounded-xl border-2 text-sm font-semibold text-center transition duration-150 border-slate-200 hover:bg-slate-50 text-slate-700";
+            });
+        }
+
+        function selectLeaveType(type) {
+            selectedLeaveTypeTemp = type;
+            resetLeaveTypeButtons();
+            
+            const btnId = type === '事假' ? 'btn-leave-personal' : type === '病假' ? 'btn-leave-sick' : 'btn-leave-bereavement';
+            const btnEl = document.getElementById(btnId);
+            
+            btnEl.className = "py-2.5 rounded-xl border-2 text-sm font-semibold text-center transition duration-150 border-amber-500 bg-amber-50 text-amber-700";
+
+            const reasonContainer = document.getElementById('personal-reason-container');
+            if (type === '事假') {
+                reasonContainer.classList.remove('hidden');
+            } else {
+                reasonContainer.classList.add('hidden');
+            }
+        }
+
+        // 請假送出
+        function submitLeave() {
+            const memberId = document.getElementById('leave-target-id').value;
+            const reason = document.getElementById('leave-reason').value.trim();
+
+            if (selectedLeaveTypeTemp === '事假' && !reason) {
+                showToast("請務必輸入事假請假事由！", "error");
+                return;
+            }
+
+            if (!state.records[state.currentDate]) {
+                state.records[state.currentDate] = {};
+            }
+
+            state.records[state.currentDate][memberId] = {
+                status: 'leave',
+                leaveType: selectedLeaveTypeTemp,
+                reason: selectedLeaveTypeTemp === '事假' ? reason : null,
+                timestamp: getCurrentTimeString()
+            };
+
+            saveRecordsToLocalStorage();
+            
+            // 智慧連動月曆
+            calendarState.selectedMemberId = memberId;
+
+            closeLeaveModal();
+            renderAll();
+            showToast("請假登記完成，出勤月曆已同步直接呈現！", "success");
+        }
+
+
+        // ================= 管理員控制台頁籤切換與功能 =================
+
+        function openMemberModal() {
+            if (session.role !== 'admin') {
+                showToast("非授權管理員無法進入主控制台！", "error");
+                return;
+            }
+
+            const modal = document.getElementById('member-modal');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                document.getElementById('member-modal-content').classList.remove('scale-95');
+            }, 10);
+            
+            switchAdminTab('members');
+            renderModalMemberList();
+            renderModalAdminList();
+            
+            document.getElementById('security-current-email').innerText = session.email;
+            document.getElementById('pwd-current').value = "";
+            document.getElementById('pwd-new').value = "";
+            document.getElementById('pwd-confirm').value = "";
+        }
+
+        function closeMemberModal() {
+            const modal = document.getElementById('member-modal');
+            modal.classList.add('opacity-0');
+            document.getElementById('member-modal-content').classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+            renderAll(); 
+        }
+
+        function switchAdminTab(tabName) {
+            const tabs = ['members', 'admins', 'security'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`tab-btn-${t}`);
+                const content = document.getElementById(`tab-content-${t}`);
+                if (t === tabName) {
+                    btn.className = "flex-1 py-3 text-sm font-bold border-b-2 border-indigo-600 text-indigo-600 transition focus:outline-none";
+                    content.classList.remove('hidden');
+                } else {
+                    btn.className = "flex-1 py-3 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition focus:outline-none";
+                    content.classList.add('hidden');
+                }
+            });
+        }
+
+        // 渲染管理員視窗中人員名單 (管理員專用)
+        function renderModalMemberList() {
+            const listContainer = document.getElementById('modal-member-list');
+            document.getElementById('modal-member-count').innerText = state.members.length;
+            listContainer.innerHTML = "";
+
+            if (state.members.length === 0) {
+                listContainer.innerHTML = `<div class="p-6 text-center text-slate-400 text-sm">目前名冊內無任何成員</div>`;
+                return;
+            }
+
+            state.members.forEach((member, index) => {
+                const accountBound = Object.keys(state.memberAccounts).find(email => state.memberAccounts[email].memberId === member.id);
+                const boundBadge = accountBound 
+                    ? `<span class="ml-1.5 text-[9px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-bold" title="${accountBound}"><i class="fa-solid fa-lock"></i> 已註冊</span>`
+                    : `<span class="ml-1.5 text-[9px] bg-slate-100 text-slate-400 px-1.5 py-0.5 rounded"><i class="fa-solid fa-lock-open"></i> 未綁定</span>`;
+
+                const row = document.createElement('div');
+                row.className = "px-4 py-3 flex items-center justify-between hover:bg-slate-50";
+                row.innerHTML = `
+                    <div class="flex items-center space-x-2">
+                        <span class="text-xs font-bold text-slate-300 w-5 text-right">${index + 1}.</span>
+                        <input type="text" value="${member.name}" onchange="updateMemberName('${member.id}', this.value)" class="px-2 py-1 border border-transparent hover:border-slate-200 focus:border-indigo-500 rounded focus:outline-none bg-transparent hover:bg-white text-sm font-semibold text-slate-700">
+                        ${boundBadge}
+                    </div>
+                    <button onclick="deleteMember('${member.id}')" class="text-rose-500 hover:text-rose-700 hover:bg-rose-50 p-1.5 rounded-lg transition" title="從班級名冊刪除">
+                        <i class="fa-solid fa-trash-can text-sm"></i>
+                    </button>
+                `;
+                listContainer.appendChild(row);
+            });
+        }
+
+        // 渲染管理員授權清單
+        function renderModalAdminList() {
+            const listContainer = document.getElementById('modal-admin-list');
+            const adminEmails = Object.keys(state.admins);
+            document.getElementById('modal-admin-count').innerText = adminEmails.length;
+            listContainer.innerHTML = "";
+
+            adminEmails.forEach((email, index) => {
+                const row = document.createElement('div');
+                row.className = "px-4 py-3 flex items-center justify-between hover:bg-slate-50";
+                
+                const isCurrent = (email.toLowerCase() === session.email.toLowerCase());
+                const currentBadge = isCurrent 
+                    ? `<span class="ml-1.5 text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-bold">目前登入</span>`
+                    : ``;
+
+                row.innerHTML = `
+                    <div class="flex items-center space-x-2">
+                        <span class="text-xs font-bold text-slate-300 w-5 text-right">${index + 1}.</span>
+                        <span class="text-sm font-semibold text-slate-700 font-mono">${email}</span>
+                        ${currentBadge}
+                    </div>
+                    <button onclick="deleteAdminEmail('${email}')" class="text-rose-500 hover:text-rose-700 hover:bg-rose-50 p-1.5 rounded-lg transition ${isCurrent ? 'opacity-30 cursor-not-allowed' : ''}" title="撤銷管理授權" ${isCurrent ? 'disabled' : ''}>
+                        <i class="fa-solid fa-user-minus text-sm"></i>
+                    </button>
+                `;
+                listContainer.appendChild(row);
+            });
+        }
+
+
+        // ================= 人員/管理員維護邏輯 =================
+
+        // 編輯姓名 (限管理員)
+        function editMemberInline(id, currentName) {
+            if (session.role !== 'admin') {
+                showToast("限管理員可以修改人員姓名！", "error");
+                return;
+            }
+            document.getElementById('edit-target-id').value = id;
+            document.getElementById('edit-member-input').value = currentName;
+
+            const modal = document.getElementById('edit-member-modal');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                document.getElementById('edit-member-content').classList.remove('scale-95');
+            }, 10);
+        }
+
+        function closeEditModal() {
+            const modal = document.getElementById('edit-member-modal');
+            modal.classList.add('opacity-0');
+            document.getElementById('edit-member-content').classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        function submitEditMember() {
+            const id = document.getElementById('edit-target-id').value;
+            const newName = document.getElementById('edit-member-input').value.trim();
+
+            if (newName === "") {
+                showToast("姓名不可為空值！", "error");
+                return;
+            }
+
+            updateMemberName(id, newName);
+            closeEditModal();
+            renderAll();
+            showToast("人員姓名修改成功！", "success");
+        }
+
+        // 新增點名人員
+        function addNewMember() {
+            if (session.role !== 'admin') return;
+            
+            const input = document.getElementById('new-member-name');
+            const name = input.value.trim();
+
+            if (!name) {
+                showToast("請輸入姓名！", "error");
+                return;
+            }
+
+            const newMember = {
+                id: 'm_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
+                name: name
+            };
+
+            state.members.push(newMember);
+            saveMembersToLocalStorage();
+            input.value = "";
+            renderModalMemberList();
+            showToast(`成功將 ${name} 加入班級點名名冊`, "success");
+        }
+
+        function updateMemberName(id, newName) {
+            const trimmed = newName.trim();
+            if (!trimmed) {
+                showToast("姓名不可為空！", "error");
+                renderModalMemberList();
+                return;
+            }
+            const m = state.members.find(member => member.id === id);
+            if (m) {
+                m.name = trimmed;
+                saveMembersToLocalStorage();
+                renderModalMemberList();
+            }
+        }
+
+        // 刪除人員名冊成員
+        function deleteMember(id) {
+            if (session.role !== 'admin') return;
+
+            const m = state.members.find(member => member.id === id);
+            if (!m) return;
+
+            document.getElementById('delete-target-id').value = id;
+            document.getElementById('delete-target-name').innerText = m.name;
+
+            const modal = document.getElementById('delete-confirm-modal');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                document.getElementById('delete-confirm-content').classList.remove('scale-95');
+            }, 10);
+        }
+
+        function closeDeleteModal() {
+            const modal = document.getElementById('delete-confirm-modal');
+            modal.classList.add('opacity-0');
+            document.getElementById('delete-confirm-content').classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        function executeDeleteMember() {
+            const id = document.getElementById('delete-target-id').value;
+            const m = state.members.find(member => member.id === id);
+            if (!m) {
+                closeDeleteModal();
+                return;
+            }
+
+            state.members = state.members.filter(member => member.id !== id);
+            saveMembersToLocalStorage();
+
+            Object.keys(state.records).forEach(date => {
+                if (state.records[date][id]) {
+                    delete state.records[date][id];
+                }
+            });
+            saveRecordsToLocalStorage();
+
+            Object.keys(state.memberAccounts).forEach(email => {
+                if (state.memberAccounts[email].memberId === id) {
+                    delete state.memberAccounts[email];
+                }
+            });
+            saveMemberAccountsToLocalStorage();
+
+            closeDeleteModal();
+            renderModalMemberList();
+            renderAll();
+            showToast(`已成功將點名人員 ${m.name} 移除並撤銷相關綁定`, "info");
+        }
+
+        // 增加授權管理員
+        function addNewAdminAccount() {
+            const emailInput = document.getElementById('new-admin-email');
+            const pwdInput = document.getElementById('new-admin-password');
+            const email = emailInput.value.trim().toLowerCase();
+            const pwd = pwdInput.value;
+
+            if (!email || !pwd) {
+                showToast("管理員信箱與密碼皆須填寫！", "error");
+                return;
+            }
+
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(email)) {
+                showToast("信箱格式不正確！", "error");
+                return;
+            }
+
+            if (state.admins[email]) {
+                showToast("此管理員信箱已存在！", "error");
+                return;
+            }
+
+            state.admins[email] = pwd;
+            saveAdminsToLocalStorage();
+
+            emailInput.value = "";
+            pwdInput.value = "";
+            renderModalAdminList();
+            showToast(`成功授權管理員：${email}`, "success");
+        }
+
+        // 刪除管理員帳號
+        function deleteAdminEmail(email) {
+            if (email.toLowerCase() === session.email.toLowerCase()) {
+                showToast("無法移出自己目前正在使用的登入帳號！", "error");
+                return;
+            }
+
+            if (Object.keys(state.admins).length <= 1) {
+                showToast("系統最少必須保留一名管理員帳號！", "error");
+                return;
+            }
+
+            document.getElementById('delete-admin-target-id').value = email;
+            document.getElementById('delete-admin-target-email').innerText = email;
+
+            const modal = document.getElementById('delete-admin-modal');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                document.getElementById('delete-admin-content').classList.remove('scale-95');
+            }, 10);
+        }
+
+        function closeDeleteAdminModal() {
+            const modal = document.getElementById('delete-admin-modal');
+            modal.classList.add('opacity-0');
+            document.getElementById('delete-admin-content').classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        function executeDeleteAdmin() {
+            const email = document.getElementById('delete-admin-target-id').value;
+            delete state.admins[email];
+            saveAdminsToLocalStorage();
+
+            closeDeleteAdminModal();
+            renderModalAdminList();
+            showToast(`已移除管理員帳號：${email}`, "info");
+        }
+
+        // 修改登入密碼
+        function submitChangePassword() {
+            const currentPwd = document.getElementById('pwd-current').value;
+            const newPwd = document.getElementById('pwd-new').value;
+            const confirmPwd = document.getElementById('pwd-confirm').value;
+
+            if (!currentPwd || !newPwd || !confirmPwd) {
+                showToast("請填寫所有變更欄位！", "error");
+                return;
+            }
+
+            if (session.role === 'admin') {
+                if (currentPwd !== state.admins[session.email]) {
+                    showToast("您輸入的舊密碼不正確！", "error");
+                    return;
+                }
+                if (newPwd !== confirmPwd) {
+                    showToast("兩次新密碼不吻合！", "error");
+                    return;
+                }
+                state.admins[session.email] = newPwd;
+                saveAdminsToLocalStorage();
+            } else if (session.role === 'member') {
+                if (currentPwd !== state.memberAccounts[session.email].password) {
+                    showToast("您輸入的舊密碼不正確！", "error");
+                    return;
+                }
+                if (newPwd !== confirmPwd) {
+                    showToast("兩次新密碼不吻合！", "error");
+                    return;
+                }
+                state.memberAccounts[session.email].password = newPwd;
+                saveMemberAccountsToLocalStorage();
+            }
+
+            document.getElementById('pwd-current').value = "";
+            document.getElementById('pwd-new').value = "";
+            document.getElementById('pwd-confirm').value = "";
+
+            showToast("安全密碼已順利變更！請牢記您的新密碼", "success");
+        }
+
+
+        // ================= 匯出報表 (全域) =================
+
+        function exportToCSV() {
+            const dateRecords = state.records[state.currentDate] || {};
+            
+            let visibleMembers = [];
+            if (session.role === 'admin') {
+                visibleMembers = state.members;
+            } else if (session.role === 'member') {
+                visibleMembers = state.members.filter(m => m.id === session.memberId);
+            }
+
+            if (visibleMembers.length === 0) {
+                showToast("目前沒有可匯出的點名資料！", "error");
+                return;
+            }
+
+            let csvContent = "\ufeff"; 
+            csvContent += "序號,姓名,點名日期,點名狀態,詳細假別,事由,登記時間\n";
+
+            visibleMembers.forEach((member, index) => {
+                const rec = dateRecords[member.id];
+                const statusStr = rec ? (rec.status === 'present' ? '出席' : '請假') : '未登記';
+                const leaveTypeStr = rec && rec.leaveType ? rec.leaveType : '';
+                const reasonStr = rec && rec.reason ? rec.reason.replace(/,/g, '，') : ''; 
+                const timeStr = rec && rec.timestamp ? rec.timestamp : '';
+
+                csvContent += `${index + 1},${member.name},${state.currentDate},${statusStr},${leaveTypeStr},${reasonStr},${timeStr}\n`;
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            const url = URL.createObjectURL(blob);
+            
+            link.setAttribute("href", url);
+            link.setAttribute("download", `點名報表_${state.currentDate}.csv`);
+            link.style.visibility = 'hidden';
+            
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            showToast("出勤 CSV 報表匯出成功！", "success");
+        }
+
+
+        // ================= 提示 Toast 視窗 =================
+
+        function showToast(message, type = "success") {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-message');
+            const iconEl = document.getElementById('toast-icon');
+
+            msgEl.innerText = message;
+
+            if (type === "success") {
+                iconEl.className = "text-emerald-400";
+                iconEl.innerHTML = `<i class="fa-solid fa-circle-check"></i>`;
+            } else if (type === "error") {
+                iconEl.className = "text-rose-400";
+                iconEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i>`;
+            } else {
+                iconEl.className = "text-sky-400";
+                iconEl.innerHTML = `<i class="fa-solid fa-circle-info"></i>`;
+            }
+
+            toast.classList.remove('translate-y-10', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-10', 'opacity-0');
+                toast.classList.remove('translate-y-0', 'opacity-100');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
